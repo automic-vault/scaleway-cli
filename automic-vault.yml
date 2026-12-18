@@ -1,0 +1,33 @@
+name:
+  isotope:scw
+
+replaces:
+  brew:scaleway-cli
+
+build: |
+  [[ "$TAG" == v2.69.0 && "$VERSION" == 2.69.0 ]] || {
+    echo "Review the new scw command surface and pin the upstream binary before signing" >&2
+    exit 1
+  }
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  mkdir "$tmp/bin"
+  curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+    "https://github.com/scaleway/scaleway-cli/releases/download/$TAG/scaleway-cli_${VERSION}_darwin_arm64" \
+    -o "$tmp/bin/scw"
+  echo "eb94a309c769056a77abde3a402dccf6bf6b29e17362f54129760989915256ea  $tmp/bin/scw" | shasum -a 256 -c -
+  cp LICENSE "$tmp/bin/LICENSE"
+  chmod 0644 "$tmp/bin/LICENSE"
+  chmod 0755 "$tmp/bin/scw"
+  codesign --force --sign "$CODESIGN_IDENTITY" --identifier scw --options runtime --timestamp "$tmp/bin/scw"
+  codesign --verify --strict -R '=identifier "scw" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "ZU76A67LGU"' "$tmp/bin/scw"
+  shasum -a 256 "$tmp/bin/scw"
+  tar -czf "$tmp/out.tgz" -C "$tmp" bin/scw bin/LICENSE
+  mv "$tmp/out.tgz" out.tgz
+
+justification:
+  title:
+    Unprotected Credential Access
+  detail: |
+    Repack the official Apple Silicon executable with Developer ID signing.
+    Automic Vault owns the protected launcher and credential routing.
