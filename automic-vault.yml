@@ -2,7 +2,7 @@ name:
   isotope:scw
 
 replaces:
-  brew:scaleway-cli
+  brew:scw
 
 build: |
   [[ "$TAG" == v2.69.0 && "$VERSION" == 2.69.0 ]] || {
